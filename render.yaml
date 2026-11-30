@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: videodownloader
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: oregon
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: SERVE_CLIENT
+        value: "true"
+      - key: STORAGE_DIR
+        value: storage
+      - key: MAX_CONCURRENT_DOWNLOADS
+        value: "3"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: videodownloader-redis
+          property: connectionString
+    disk:
+      name: media-storage
+      mountPath: /app/storage
+      sizeGB: 10
+
+  - type: redis
+    name: videodownloader-redis
+    plan: free
+    region: oregon
+    ipAllowList: []
