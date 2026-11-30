@@ -12,6 +12,7 @@ export interface IMediaFile {
   fileSizeBytes: number;
   duration?: number;
   thumbnailPath?: string;
+  isFavorite: boolean;
   isDeleted: boolean;
   expiresAt?: Date;
   createdAt: Date;
@@ -66,6 +67,10 @@ const mediaFileSchema = new Schema<IMediaFileDocument>(
     },
     thumbnailPath: {
       type: String,
+    },
+    isFavorite: {
+      type: Boolean,
+      default: false,
     },
     isDeleted: {
       type: Boolean,

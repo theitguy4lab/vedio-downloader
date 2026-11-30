@@ -12,6 +12,7 @@ export interface IUser {
   isEmailVerified: boolean;
   isActive: boolean;
   storageUsageBytes: number;
+  storageQuotaBytes: number;
   preferences: {
     theme: 'light' | 'dark' | 'system';
     defaultFormat?: string;
@@ -71,6 +72,10 @@ const userSchema = new Schema<IUserDocument, IUserModel>(
     storageUsageBytes: {
       type: Number,
       default: 0,
+    },
+    storageQuotaBytes: {
+      type: Number,
+      default: 5368709120, // 5 GB
     },
     preferences: {
       theme: {

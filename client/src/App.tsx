@@ -11,6 +11,7 @@ import {
   LogOut,
   Sparkles,
   Radio,
+  Film,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SocketProvider, useSocket } from './context/SocketContext';
@@ -18,6 +19,7 @@ import { AuthModal } from './components/auth/AuthModal';
 import { UrlInspector } from './components/media/UrlInspector';
 import { MediaPreviewCard } from './components/media/MediaPreviewCard';
 import { DownloadManager } from './components/downloads/DownloadManager';
+import { MediaLibrary } from './components/library/MediaLibrary';
 import { MediaInspectionResult, MediaFormatOption } from './types/media';
 
 interface HealthData {
@@ -38,6 +40,7 @@ function DashboardContent() {
   const [inspecting, setInspecting] = useState(false);
   const [enqueuing, setEnqueuing] = useState(false);
   const [downloadRefreshTrigger, setDownloadRefreshTrigger] = useState(0);
+  const [activeNav, setActiveNav] = useState<'downloader' | 'library'>('downloader');
 
   const { user, isAuthenticated, logout } = useAuth();
   const { connected: socketConnected } = useSocket();
@@ -129,17 +132,45 @@ function DashboardContent() {
       {/* Navigation Header */}
       <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="bg-emerald-500/10 p-2 rounded-xl border border-emerald-500/20 text-emerald-400">
-              <Download className="w-6 h-6" />
+          <div className="flex items-center space-x-6">
+            <div className="flex items-center space-x-3">
+              <div className="bg-emerald-500/10 p-2 rounded-xl border border-emerald-500/20 text-emerald-400">
+                <Download className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="font-bold text-lg tracking-tight bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+                  VideoDownloader
+                </span>
+                <span className="ml-2 text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  Phase 7 Library
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="font-bold text-lg tracking-tight bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
-                VideoDownloader
-              </span>
-              <span className="ml-2 text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Phase 6 Transcoding
-              </span>
+
+            {/* Navigation Switcher */}
+            <div className="hidden sm:flex items-center space-x-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+              <button
+                onClick={() => setActiveNav('downloader')}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                  activeNav === 'downloader'
+                    ? 'bg-emerald-500 text-slate-950 font-semibold shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Downloader</span>
+              </button>
+              <button
+                onClick={() => setActiveNav('library')}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                  activeNav === 'library'
+                    ? 'bg-emerald-500 text-slate-950 font-semibold shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>Media Library</span>
+              </button>
             </div>
           </div>
 
@@ -205,39 +236,71 @@ function DashboardContent() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="text-center max-w-3xl mx-auto mb-8">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium mb-4">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Authenticated Socket.IO WebSocket Streaming Active</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
-            Inspect & Download Media in Real-Time
-          </h1>
-          <p className="text-slate-400 text-lg leading-relaxed">
-            Instant progress tracking, speed calculation (MB/s), and ETA updates pushed directly to your browser over private WebSockets.
-          </p>
+        {/* Mobile Navigation Bar */}
+        <div className="flex sm:hidden items-center justify-center space-x-2 mb-6 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+          <button
+            onClick={() => setActiveNav('downloader')}
+            className={`flex-1 flex items-center justify-center space-x-1.5 py-2 rounded-lg text-xs font-medium transition ${
+              activeNav === 'downloader'
+                ? 'bg-emerald-500 text-slate-950 font-semibold shadow'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Download className="w-4 h-4" />
+            <span>Downloader</span>
+          </button>
+          <button
+            onClick={() => setActiveNav('library')}
+            className={`flex-1 flex items-center justify-center space-x-1.5 py-2 rounded-lg text-xs font-medium transition ${
+              activeNav === 'library'
+                ? 'bg-emerald-500 text-slate-950 font-semibold shadow'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Film className="w-4 h-4" />
+            <span>Media Library</span>
+          </button>
         </div>
 
-        {/* URL Inspection Component */}
-        <UrlInspector
-          onInspected={(res) => setInspectedMedia(res)}
-          loading={inspecting}
-          setLoading={setInspecting}
-        />
+        {activeNav === 'downloader' ? (
+          <>
+            <div className="text-center max-w-3xl mx-auto mb-8">
+              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium mb-4">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Real-Time WebSocket & In-Browser Media Streaming</span>
+              </div>
 
-        {/* Media Preview & Format Selector Card */}
-        {inspectedMedia && (
-          <MediaPreviewCard
-            media={inspectedMedia}
-            onEnqueueJob={handleEnqueueJob}
-            enqueuing={enqueuing}
-          />
-        )}
+              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
+                Inspect & Download Media in Real-Time
+              </h1>
+              <p className="text-slate-400 text-lg leading-relaxed">
+                Instant progress tracking, speed calculation (MB/s), and ETA updates pushed directly to your browser over private WebSockets.
+              </p>
+            </div>
 
-        {/* Active & Recent Downloads Tracker with Real-Time Push */}
-        {isAuthenticated && (
-          <DownloadManager refreshTrigger={downloadRefreshTrigger} />
+            {/* URL Inspection Component */}
+            <UrlInspector
+              onInspected={(res) => setInspectedMedia(res)}
+              loading={inspecting}
+              setLoading={setInspecting}
+            />
+
+            {/* Media Preview & Format Selector Card */}
+            {inspectedMedia && (
+              <MediaPreviewCard
+                media={inspectedMedia}
+                onEnqueueJob={handleEnqueueJob}
+                enqueuing={enqueuing}
+              />
+            )}
+
+            {/* Active & Recent Downloads Tracker with Real-Time Push */}
+            {isAuthenticated && (
+              <DownloadManager refreshTrigger={downloadRefreshTrigger} />
+            )}
+          </>
+        ) : (
+          <MediaLibrary />
         )}
 
         {/* User Account / Storage Card (If Logged In) */}

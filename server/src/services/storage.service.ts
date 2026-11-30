@@ -75,6 +75,44 @@ export class StorageService {
   }
 
   /**
+   * Resolves a storage key or relative path to an absolute path, ensuring boundary safety
+   */
+  public static getAbsolutePath(storageKey: string): string {
+    this.initStorage();
+    const resolved = path.isAbsolute(storageKey)
+      ? path.resolve(storageKey)
+      : path.resolve(this.rootDir, storageKey);
+
+    this.assertWithinBoundary(resolved, this.rootDir);
+    return resolved;
+  }
+
+  /**
+   * Retrieves file stats for a storage key
+   */
+  public static async getFileStats(storageKey: string): Promise<fs.Stats> {
+    const absPath = this.getAbsolutePath(storageKey);
+    if (!fs.existsSync(absPath)) {
+      throw new AppError('File not found on disk', 404, 'FILE_NOT_FOUND');
+    }
+    return fs.promises.stat(absPath);
+  }
+
+  /**
+   * Creates a readable stream for a storage key with optional byte range support
+   */
+  public static createReadStream(
+    storageKey: string,
+    options?: { start?: number; end?: number }
+  ): fs.ReadStream {
+    const absPath = this.getAbsolutePath(storageKey);
+    if (!fs.existsSync(absPath)) {
+      throw new AppError('File not found on disk', 404, 'FILE_NOT_FOUND');
+    }
+    return fs.createReadStream(absPath, options);
+  }
+
+  /**
    * Safely deletes a file from disk
    */
   public static async deleteFile(absoluteOrRelativePath: string): Promise<boolean> {

@@ -3,6 +3,7 @@ import { User } from '../types/auth';
 
 interface AuthContextType {
   user: User | null;
+  token: string | null;
   loading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -14,13 +15,15 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(localStorage.getItem('accessToken'));
   const [loading, setLoading] = useState<boolean>(true);
 
   // Restore authenticated session on mount
   useEffect(() => {
     async function checkAuth() {
-      const token = localStorage.getItem('accessToken');
-      if (!token) {
+      const storedToken = localStorage.getItem('accessToken');
+      if (!storedToken) {
+        setToken(null);
         setLoading(false);
         return;
       }
@@ -28,15 +31,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const res = await fetch('/api/v1/auth/me', {
           headers: {
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${storedToken}`,
           },
         });
 
         if (res.ok) {
           const data = await res.json();
           setUser(data.data.user);
+          setToken(storedToken);
         } else {
           localStorage.removeItem('accessToken');
+          setToken(null);
           setUser(null);
         }
       } catch {
@@ -62,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     localStorage.setItem('accessToken', data.data.accessToken);
+    setToken(data.data.accessToken);
     setUser(data.data.user);
   };
 
@@ -79,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     localStorage.setItem('accessToken', data.data.accessToken);
+    setToken(data.data.accessToken);
     setUser(data.data.user);
   };
 
@@ -87,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await fetch('/api/v1/auth/logout', { method: 'POST' });
     } finally {
       localStorage.removeItem('accessToken');
+      setToken(null);
       setUser(null);
     }
   };
@@ -95,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        token,
         loading,
         isAuthenticated: !!user,
         login,

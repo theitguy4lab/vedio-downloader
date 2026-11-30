@@ -21,6 +21,8 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
     token = authHeader.split(' ')[1];
   } else if (req.cookies && req.cookies.accessToken) {
     token = req.cookies.accessToken;
+  } else if (req.query && typeof req.query.token === 'string') {
+    token = req.query.token;
   }
 
   if (!token) {
