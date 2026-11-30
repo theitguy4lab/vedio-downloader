@@ -3,7 +3,7 @@ services:
     name: videodownloader
     runtime: docker
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
     region: oregon
     healthCheckPath: /api/v1/health
     envVars:
@@ -23,18 +23,3 @@ services:
         generateValue: true
       - key: MONGODB_URI
         sync: false
-      - key: REDIS_URL
-        fromService:
-          type: redis
-          name: videodownloader-redis
-          property: connectionString
-    disk:
-      name: media-storage
-      mountPath: /app/storage
-      sizeGB: 10
-
-  - type: redis
-    name: videodownloader-redis
-    plan: free
-    region: oregon
-    ipAllowList: []
