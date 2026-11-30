@@ -280,7 +280,7 @@ function DashboardContent() {
 
             {/* URL Inspection Component */}
             <UrlInspector
-              onInspected={(res) => setInspectedMedia(res)}
+              onInspected={(res: MediaInspectionResult) => setInspectedMedia(res)}
               loading={inspecting}
               setLoading={setInspecting}
             />

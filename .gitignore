@@ -78,12 +78,16 @@ web_modules/
 *.env
 
 # Stores / Media output binaries (Never commit media binaries)
-storage/
-media/
-downloads/
-temp/
+/storage/
+/media/
+/downloads/
+/temp/
 server/storage/
 server/temp/
+
+# Never ignore client component folders
+!client/src/components/media/
+!client/src/components/downloads/
 
 # Build artifacts
 dist/
