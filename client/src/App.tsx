@@ -138,7 +138,7 @@ function DashboardContent() {
                 VideoDownloader
               </span>
               <span className="ml-2 text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Phase 5 Real-Time
+                Phase 6 Transcoding
               </span>
             </div>
           </div>

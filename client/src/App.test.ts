@@ -150,4 +150,29 @@ describe('Download Progress & Real-Time Event Tests', () => {
     expect(updatedJobs[0].progress.percentage).toBe(65);
     expect(updatedJobs[0].progress.eta).toBe(3);
   });
+
+  it('should transition job status to converting when transcode begins', () => {
+    const activeJobs = [
+      {
+        _id: 'job-1',
+        status: 'downloading',
+        progress: { percentage: 90, downloadedBytes: 900000, totalBytes: 1000000, speed: 0, eta: 5 },
+      },
+    ];
+
+    const convertingPayload = {
+      jobId: 'job-1',
+      status: 'converting',
+      percentage: 95,
+    };
+
+    const updated = activeJobs.map((j) =>
+      j._id === convertingPayload.jobId
+        ? { ...j, status: convertingPayload.status, progress: { ...j.progress, percentage: convertingPayload.percentage } }
+        : j
+    );
+
+    expect(updated[0].status).toBe('converting');
+    expect(updated[0].progress.percentage).toBe(95);
+  });
 });
