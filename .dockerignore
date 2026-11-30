@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+storage/temp/*
+storage/media/*
+*.log
+.DS_Store
+dist
+client/dist
+server/dist
+.gemini
+coverage

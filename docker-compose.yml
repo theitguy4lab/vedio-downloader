@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: videodownloader_app
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - CLIENT_URL=http://localhost:5000
+      - MONGODB_URI=mongodb://mongodb:27017/videodownloader
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=production-secret-jwt-key-replace-with-secure-vault-32char
+      - JWT_REFRESH_SECRET=production-secret-jwt-refresh-key-replace-with-vault-32char
+      - JWT_EXPIRES_IN=15m
+      - JWT_REFRESH_EXPIRES_IN=7d
+      - STORAGE_DIR=storage
+      - MAX_FILE_SIZE_BYTES=2147483648
+      - MAX_CONCURRENT_DOWNLOADS=3
+      - SERVE_CLIENT=true
+    volumes:
+      - app_storage:/app/storage
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  mongodb:
+    image: mongo:7.0
+    container_name: videodownloader_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: videodownloader_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  app_storage:
+  mongodb_data:
+  redis_data:
