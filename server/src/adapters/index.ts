@@ -1,10 +1,13 @@
 import { BaseAdapter, SourceInfo } from './base.adapter.js';
+import { ConditionalPlatformAdapter } from './conditionalPlatform.adapter.js';
 import { DirectUrlAdapter } from './direct.adapter.js';
 
 class AdapterRegistry {
   private adapters: BaseAdapter[] = [];
 
   constructor() {
+    // Register specific platform adapters before the general DirectUrlAdapter fallback
+    this.register(new ConditionalPlatformAdapter());
     this.register(new DirectUrlAdapter());
   }
 

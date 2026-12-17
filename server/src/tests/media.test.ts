@@ -128,6 +128,32 @@ describe('Media Inspection & SSRF Security Tests', () => {
       expect(res.body.success).toBe(false);
       expect(res.body.error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
     });
+
+    it('should return explicit PLATFORM_UNSUPPORTED error for conditional platforms like YouTube', async () => {
+      vi.spyOn(dns, 'lookup').mockResolvedValueOnce({ address: '142.250.190.46', family: 4 });
+
+      const res = await request(app)
+        .post('/api/v1/media/inspect')
+        .send({ url: 'https://youtu.be/bAslL2Zcxhg?si=C9GwZap0W9QhKxZj' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error.code).toBe('PLATFORM_UNSUPPORTED');
+      expect(res.body.message).toContain('YouTube URLs require an authorized platform integration');
+    });
+
+    it('should return explicit PLATFORM_UNSUPPORTED error for TikTok URLs', async () => {
+      vi.spyOn(dns, 'lookup').mockResolvedValueOnce({ address: '104.16.132.229', family: 4 });
+
+      const res = await request(app)
+        .post('/api/v1/media/inspect')
+        .send({ url: 'https://www.tiktok.com/@user/video/123456' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error.code).toBe('PLATFORM_UNSUPPORTED');
+      expect(res.body.message).toContain('TikTok URLs require an authorized platform integration');
+    });
   });
 
   describe('GET /api/v1/media/sources', () => {
@@ -141,6 +167,10 @@ describe('Media Inspection & SSRF Security Tests', () => {
       const direct = res.body.data.sources.find((s: any) => s.name === 'direct');
       expect(direct).toBeDefined();
       expect(direct.status).toBe('active');
+
+      const conditional = res.body.data.sources.find((s: any) => s.name === 'conditional_platforms');
+      expect(conditional).toBeDefined();
+      expect(conditional.status).toBe('conditional');
     });
   });
 });
