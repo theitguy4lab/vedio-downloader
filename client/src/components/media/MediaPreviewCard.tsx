@@ -6,9 +6,15 @@ interface MediaPreviewCardProps {
   media: MediaInspectionResult;
   onEnqueueJob: (format: MediaFormatOption) => Promise<void>;
   enqueuing?: boolean;
+  isAuthenticated?: boolean;
 }
 
-export function MediaPreviewCard({ media, onEnqueueJob, enqueuing }: MediaPreviewCardProps) {
+export function MediaPreviewCard({
+  media,
+  onEnqueueJob,
+  enqueuing,
+  isAuthenticated = false,
+}: MediaPreviewCardProps) {
   const [selectedFormatId, setSelectedFormatId] = useState<string>(
     media.availableFormats[0]?.formatId || ''
   );
@@ -129,6 +135,16 @@ export function MediaPreviewCard({ media, onEnqueueJob, enqueuing }: MediaPrevie
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Enqueuing...</span>
+              </>
+            ) : !isAuthenticated && selectedFormat?.formatId === 'mp3-extract' ? (
+              <>
+                <Download className="w-4 h-4" />
+                <span>Sign in to Convert to MP3</span>
+              </>
+            ) : !isAuthenticated ? (
+              <>
+                <Download className="w-4 h-4" />
+                <span>Download Now (Guest)</span>
               </>
             ) : (
               <>

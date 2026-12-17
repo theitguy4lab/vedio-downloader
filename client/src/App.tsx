@@ -74,12 +74,20 @@ function DashboardContent() {
   };
 
   const handleEnqueueJob = async (format: MediaFormatOption) => {
+    if (!inspectedMedia) return;
+
     if (!isAuthenticated) {
-      openAuth('login');
+      if (format.formatId === 'mp3-extract') {
+        openAuth('login');
+        return;
+      }
+
+      const guestUrl = `/api/v1/media/guest-download?url=${encodeURIComponent(
+        inspectedMedia.url
+      )}&title=${encodeURIComponent(inspectedMedia.title)}`;
+      window.location.assign(guestUrl);
       return;
     }
-
-    if (!inspectedMedia) return;
 
     setEnqueuing(true);
     try {
@@ -291,6 +299,7 @@ function DashboardContent() {
                 media={inspectedMedia}
                 onEnqueueJob={handleEnqueueJob}
                 enqueuing={enqueuing}
+                isAuthenticated={isAuthenticated}
               />
             )}
 

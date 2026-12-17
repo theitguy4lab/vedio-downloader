@@ -173,4 +173,83 @@ describe('Media Inspection & SSRF Security Tests', () => {
       expect(conditional.status).toBe('conditional');
     });
   });
+
+  describe('GET /api/v1/media/guest-download', () => {
+    it('should block localhost SSRF attempts on guest download', async () => {
+      const res = await request(app)
+        .get('/api/v1/media/guest-download')
+        .query({ url: 'http://localhost/video.mp4' });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('SSRF_BLOCKED');
+    });
+
+    it('should reject conditional platforms like YouTube on guest download', async () => {
+      vi.spyOn(dns, 'lookup').mockResolvedValueOnce({ address: '142.250.190.46', family: 4 });
+
+      const res = await request(app)
+        .get('/api/v1/media/guest-download')
+        .query({ url: 'https://youtu.be/bAslL2Zcxhg' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('PLATFORM_UNSUPPORTED');
+    });
+
+    it('should reject non-media HTML responses on guest download', async () => {
+      vi.spyOn(dns, 'lookup').mockResolvedValueOnce({ address: '93.184.216.34', family: 4 });
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('<html></html>'));
+            controller.close();
+          },
+        }),
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      const res = await request(app)
+        .get('/api/v1/media/guest-download')
+        .query({ url: 'https://example.com/page' });
+
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+    });
+
+    it('should stream valid direct media file with attachment headers without login', async () => {
+      vi.spyOn(dns, 'lookup').mockResolvedValueOnce({ address: '93.184.216.34', family: 4 });
+
+      const payload = new TextEncoder().encode('fake-mp4-binary-data');
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: new Headers({
+          'content-type': 'video/mp4',
+          'content-length': String(payload.byteLength),
+        }),
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(payload);
+            controller.close();
+          },
+        }),
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      const res = await request(app)
+        .get('/api/v1/media/guest-download')
+        .query({ url: 'https://cdn.example.com/clip.mp4', title: 'My Test Clip' });
+
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toContain('video/mp4');
+      expect(res.headers['content-disposition']).toContain('attachment');
+      expect(res.headers['content-disposition']).toContain('My Test Clip.mp4');
+      expect(Buffer.from(res.body).toString()).toBe('fake-mp4-binary-data');
+    });
+  });
 });
