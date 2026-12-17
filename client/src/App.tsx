@@ -76,6 +76,8 @@ function DashboardContent() {
   const handleEnqueueJob = async (format: MediaFormatOption) => {
     if (!inspectedMedia) return;
 
+    const targetDownloadUrl = format.directUrl || inspectedMedia.url;
+
     if (!isAuthenticated) {
       if (format.formatId === 'mp3-extract') {
         openAuth('login');
@@ -83,7 +85,7 @@ function DashboardContent() {
       }
 
       const guestUrl = `/api/v1/media/guest-download?url=${encodeURIComponent(
-        inspectedMedia.url
+        targetDownloadUrl
       )}&title=${encodeURIComponent(inspectedMedia.title)}`;
       window.location.assign(guestUrl);
       return;
@@ -99,7 +101,7 @@ function DashboardContent() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          url: inspectedMedia.url,
+          url: targetDownloadUrl,
           format: {
             container: format.container,
             quality: format.quality,

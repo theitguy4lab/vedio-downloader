@@ -129,6 +129,61 @@ describe('Media Inspection & SSRF Security Tests', () => {
       expect(res.body.error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
     });
 
+    it('should discover HTML5 video/audio tags from a standard public webpage and filter unsafe SSRF URLs', async () => {
+      vi.spyOn(dns, 'lookup')
+        .mockResolvedValueOnce({ address: '93.184.216.34', family: 4 }) // page URL
+        .mockResolvedValueOnce({ address: '93.184.216.35', family: 4 }) // valid video src
+        .mockResolvedValueOnce({ address: '127.0.0.1', family: 4 }); // unsafe localhost src
+
+      const htmlBody = `
+        <html>
+          <head>
+            <title>Sample Demo Webpage</title>
+            <meta property="og:image" content="https://example.com/poster.jpg" />
+          </head>
+          <body>
+            <video controls>
+              <source src="/media/demo_clip.mp4" type="video/mp4" />
+            </video>
+            <video src="http://127.0.0.1/internal_secret.mp4"></video>
+          </body>
+        </html>
+      `;
+
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          headers: new Headers({ 'content-type': 'text/html; charset=UTF-8' }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          headers: new Headers({
+            'content-type': 'text/html; charset=UTF-8',
+            'content-length': String(htmlBody.length),
+          }),
+          text: vi.fn().mockResolvedValue(htmlBody),
+        });
+      vi.stubGlobal('fetch', mockFetch);
+
+      const res = await request(app)
+        .post('/api/v1/media/inspect')
+        .send({ url: 'https://example.com/video-page' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.sourceDisplayName).toBe('Webpage HTML5 Media');
+      expect(res.body.data.title).toBe('Sample Demo Webpage');
+      expect(res.body.data.thumbnail).toBe('https://example.com/poster.jpg');
+      expect(res.body.data.availableFormats).toHaveLength(1);
+      expect(res.body.data.availableFormats[0].container).toBe('mp4');
+      expect(res.body.data.availableFormats[0].directUrl).toBe('https://example.com/media/demo_clip.mp4');
+    });
+
     it('should return explicit PLATFORM_UNSUPPORTED error for conditional platforms like YouTube', async () => {
       vi.spyOn(dns, 'lookup').mockResolvedValueOnce({ address: '142.250.190.46', family: 4 });
 

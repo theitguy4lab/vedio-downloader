@@ -8,6 +8,7 @@ export interface MediaFormatOption {
   audioOnly: boolean;
   fileSizeBytes?: number;
   description: string;
+  directUrl?: string;
 }
 
 export interface MediaInspectionResult {

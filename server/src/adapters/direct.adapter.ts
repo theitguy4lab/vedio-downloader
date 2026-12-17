@@ -2,6 +2,7 @@ import path from 'path';
 import { BaseAdapter, MediaFormatOption, MediaInspectionResult } from './base.adapter.js';
 import { ValidatedUrl } from '../utils/urlValidator.js';
 import { AppError } from '../middlewares/errorHandler.js';
+import { HtmlMediaExtractor } from '../utils/htmlMediaExtractor.js';
 
 const KNOWN_MEDIA_EXTENSIONS = new Set([
   '.mp4',
@@ -90,6 +91,22 @@ export class DirectUrlAdapter extends BaseAdapter {
     const isAudio = contentType.startsWith('audio/') || ['.mp3', '.m4a', '.wav', '.aac', '.flac', '.ogg'].includes(fileExtension);
 
     if (!isVideo && !isAudio && !contentType.includes('application/octet-stream')) {
+      if (contentType.includes('text/html') || contentType.includes('application/xhtml+xml')) {
+        const discovered = await HtmlMediaExtractor.extractFromPage(targetUrl);
+        if (discovered && discovered.formats.length > 0) {
+          return {
+            source: this.name,
+            sourceDisplayName: 'Webpage HTML5 Media',
+            url: targetUrl,
+            title: discovered.title,
+            thumbnail: discovered.thumbnail,
+            mimeType: 'text/html',
+            isLiveStream: false,
+            availableFormats: discovered.formats,
+          };
+        }
+      }
+
       throw new AppError(
         `Target URL does not appear to be a supported media stream (Content-Type: ${contentType || 'unknown'})`,
         422,
